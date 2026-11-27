@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ps" dir="rtl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b6e69"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>د درملو لارښود</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one column: search first, results as medicine-label rows, form below. */
+:root{--bg:#f3f7f6;--card:#fff;--fg:#10262b;--mute:#52696d;--line:#cfdedc;--accent:#0b6e69;--on:#fff;--bad:#a8322b;--warn:#fff1cc;
+--f:"Noto Naskh Arabic",Tahoma,serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1b1d;--card:#162729;--fg:#e6f1ef;--mute:#9db5b5;--line:#2c4446;--accent:#4cc3b8;--on:#06201e;--bad:#ff8f86;--warn:#3d3316;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1b1d;--card:#162729;--fg:#e6f1ef;--mute:#9db5b5;--line:#2c4446;--accent:#4cc3b8;--on:#06201e;--bad:#ff8f86;--warn:#3d3316;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.8 var(--f)}
+main{max-width:720px;margin:auto;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:1.7rem;color:var(--accent)}h2{font-size:1.15rem;margin:0}p{margin:0}
+input,select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 12px;min-width:0;box-sizing:border-box}
+button{cursor:pointer}button.main{background:var(--accent);color:var(--on);border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>input[type=search]{flex:1 1 220px}.row>select{flex:1 1 150px}
+.note{background:var(--warn);padding:8px 12px;border-radius:6px}
+.mute{color:var(--mute);font-size:.9rem}
+.drug{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;display:grid;grid-template-columns:1fr auto;gap:0 12px;overflow-wrap:anywhere}
+.drug b{font-size:1.15rem}.price{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.drug .full{grid-column:1/-1}
+#list{display:flex;flex-direction:column;gap:8px}
+form,details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+summary{cursor:pointer;font-weight:700}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-block:8px}
+label{display:flex;flex-direction:column;font-size:.9rem}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1 1 130px}
+button[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.item{display:block;width:100%;text-align:start}.item span{display:block;overflow-wrap:anywhere}
+#view,#home{display:flex;flex-direction:column;gap:10px}
+.pack{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;display:grid;grid-template-columns:1fr auto;gap:0 12px;overflow-wrap:anywhere}
+.pack .full{grid-column:1/-1}.text{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}
+textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;min-width:0}
+h2{overflow-wrap:anywhere}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap">
+<main dir="rtl" lang="ps">
+<header><h1>د درملو لارښود</h1></header>
+<p id="status" class="note" role="status">معلومات راوړل کیږي…</p>
+<p id="demo" class="note" hidden>دا خیالي نمونې دي. ریښتیني درمل، معلومات او نرخونه نه دي.</p>
+<div id="home">
+<input type="search" id="q" aria-label="لټون">
+<div class="seg" id="modes"><button data-m="brand">تجارتي نوم</button><button data-m="generic">فورمول (Generic)</button><button data-m="company">کمپني</button><button data-m="fav">♥ خوښ</button></div>
+<p id="count" class="mute"></p>
+<div id="list"></div>
+</div>
+<div id="view" hidden></div>
+<details id="editor" hidden><summary id="ftitle">د برانډ معلومات زیات کړئ</summary>
+<form id="form">
+<div class="fields">
+<label>تجارتي نوم *<input id="brand" required></label>
+<label>فورمول * (ګډ درمل: A + B)<input id="formula" required></label>
+<label>کمپني *<input id="company" required></label>
+<label>هېواد<input id="country"></label>
+<label>شکل (Tablet, Syrup)<input id="kind"></label>
+<label>اندازه (500mg)<input id="strength"></label>
+<label>پیکنګ (60ml, 200s)<input id="packing"></label>
+<label>نرخ (افغانۍ)<input id="price" inputmode="decimal"></label>
+</div>
+<div class="row"><button class="main">ثبت کړئ</button><button type="button" id="cancel">پاک کړئ</button></div>
+</form>
+<p class="mute">CSV ستنې: تجارتي نوم، فورمول، کمپني، هېواد، شکل، اندازه، پیکنګ، نرخ. لومړۍ کرښه سرلیک دی.</p>
+<label>د برانډونو CSV<input type="file" id="file" accept=".csv,text/csv"></label>
+<p class="mute">د فورمول معلوماتو CSV ستنې: فورمول، عمومي معلومات، استعمال، مضاد استطباب، جانبي عوارض، خبرداری، لوړ خطر ډلې، مقدار.</p>
+<label>د فورمولونو CSV<input type="file" id="gfile" accept=".csv,text/csv"></label>
+</details>
+<div class="row"><button id="export">برانډونه خوندي کړئ (CSV)</button><button id="gexport">فورمولونه خوندي کړئ (CSV)</button></div>
+<p class="mute">دا اپ یوازې د معلوماتو لپاره دی. درمل د ډاکټر یا درملتون جوړونکي په مشوره وکاروئ. نرخونه بدلیدای شي.</p>
+</main>
+<script>
+const F=["brand","formula","company","country","kind","strength","packing","price"];
+const HEAD=["تجارتي نوم","فورمول","کمپني","هېواد","شکل","اندازه","پیکنګ","نرخ"];
+const G=["name","overview","indications","contra","effects","warnings","risk","dosage"];
+const GH=["فورمول","عمومي معلومات","استعمال","مضاد استطباب","جانبي عوارض","خبرداری","لوړ خطر ډلې","مقدار"];
+const obj=(keys,r)=>Object.fromEntries(keys.map((k,j)=>[k,(r[j]||"").trim()]));
+const DEMO=[["نمونه-سیتامول","Paracetamol","د نمونې کمپني الف","","Tablet","500mg","200s","180"],["نمونه-سیتامول","Paracetamol","د نمونې کمپني الف","","Syrup","120mg/5ml","60ml","25"],["نمونه-پارا","Paracetamol","د نمونې کمپني ب","","Syrup","120mg/5ml","90ml","30"],["نمونه-موکس","Amoxicillin","د نمونې کمپني ب","","Capsule","250mg","20s","90"]].map((r,i)=>({...obj(F,r),id:"demo"+i,demo:true}));
+const $=id=>document.getElementById(id);
+const data={drugs:[],generics:[]},cols={};
+let canEdit=false,editing=null,ready=false,mode="",tab="brand",page=null,sub="";
+const open_=new Set();
+let fav=[];try{fav=JSON.parse(localStorage.getItem("fav"))||[]}catch(e){}
+const norm=s=>String(s??"").toLowerCase().replace(/[يىئې]/g,"ی").replace(/ك/g,"ک").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/\s+/g," ").trim();
+const say=t=>{$("status").textContent=t||mode;$("status").hidden=!(t||mode)};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(x,f,c)=>{const b=el("button",c,x);b.type="button";b.onclick=f;return b};
+const drugs=()=>data.drugs.length?data.drugs:DEMO;
+const parts=f=>String(f).split("+").map(x=>x.trim()).filter(Boolean);
+const fkey=f=>parts(f).map(norm).sort().join("+");
+const uniq=(a,k)=>[...new Map(a.map(x=>[k(x),x])).values()].sort((x,y)=>k(x).localeCompare(k(y)));
+const bkey=d=>norm(d.brand)+"|"+norm(d.company);
+function go(type,key){page={type,key};sub="";open_.clear();try{history.pushState(page,"")}catch(e){}render();scrollTo(0,0)}
+addEventListener("popstate",e=>{page=e.state;sub="";render()});
+function back(){if(history.state)history.back();else{page=null;render()}}
+function item(title,note,f){const b=btn("",f,"item");b.append(el("span","",title),el("span","mute",note));return b}
+const brandItem=d=>item(d.brand,d.company+" • "+d.formula,()=>go("brand",bkey(d)));
+function renderHome(){
+  const q=norm($("q").value),all=drugs();
+  document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===tab));
+  $("q").placeholder={brand:"د برانډ نوم ولټوئ",generic:"فورمول ولټوئ",company:"کمپني ولټوئ",fav:"خوښ برانډونه ولټوئ"}[tab];
+  let out;
+  if(tab==="generic"){
+    const names=[...all.flatMap(d=>parts(d.formula)),...data.generics.map(g=>g.name)];
+    out=uniq(names,norm).filter(n=>norm(n).includes(q)).map(n=>item(n,"",()=>go("generic",norm(n))));
+  }else if(tab==="company"){
+    out=uniq(all.map(d=>d.company),norm).filter(n=>norm(n).includes(q)).map(n=>item(n,"",()=>go("company",norm(n))));
+  }else out=uniq(all.filter(d=>(tab!=="fav"||fav.includes(bkey(d)))&&norm(d.brand).includes(q)),bkey).map(brandItem);
+  $("count").textContent="پایلې: "+out.length+(out.length>100?" (لومړۍ ۱۰۰ ښودل کیږي)":"");
+  $("list").replaceChildren(...out.slice(0,100));
+  $("list").style.cssText="display:flex;flex-direction:column;gap:6px";
+}
+function seg(options){const r=el("div","seg");options.forEach(([k,t])=>{const b=btn(t,()=>{sub=k;render()});b.setAttribute("aria-pressed",sub===k);r.append(b)});return r}
+function brandPage(v){
+  const rows=drugs().filter(d=>bkey(d)===page.key);if(!rows.length)return v.append(el("p","","درمل ونه موندل شو."));
+  const d=rows[0],on=fav.includes(page.key);sub=sub||"forms";
+  const heart=btn(on?"♥ له خوښو لرې کړئ":"♡ خوښو ته زیات کړئ",()=>{fav=on?fav.filter(k=>k!==page.key):[...fav,page.key];try{localStorage.setItem("fav",JSON.stringify(fav))}catch(e){}render()});
+  v.append(el("h2","",d.brand),el("p","mute",[d.company,d.country].filter(Boolean).join(" • ")),heart,seg([["forms","موجود اشکال"],["inc","ترکیب"],["alt","بدیل برانډونه"]]));
+  if(sub==="inc")uniq(rows.flatMap(r=>parts(r.formula)),norm).forEach(n=>v.append(item(n,"معلومات وګورئ",()=>go("generic",norm(n)))));
+  else if(sub==="alt"){
+    const keys=new Set(rows.map(r=>fkey(r.formula)));
+    const alt=uniq(drugs().filter(x=>keys.has(fkey(x.formula))&&bkey(x)!==page.key),bkey);
+    alt.length?v.append(...alt.map(brandItem)):v.append(el("p","mute","بدیل برانډ نه دی ثبت شوی."));
+    v.append(el("p","mute","بدیل یوازې د ورته فورمول له مخې ښودل کیږي. اندازه او شکل وګورئ."));
+  }else uniq(rows.map(r=>r.kind||"نور"),norm).forEach(kind=>{
+    v.append(el("h2","",kind));
+    rows.filter(r=>norm(r.kind||"نور")===norm(kind)).forEach(r=>{
+      const c=el("div","pack"),m=el("div","full mute");m.append(el("bdi","",r.formula+(r.strength?" : "+r.strength:"")));
+      c.append(m,el("b","",r.packing||"—"),el("span","price",r.price?r.price+" افغانۍ":"نرخ نشته"));
+      if(canEdit&&!r.demo){
+        const row=el("div","full row");
+        let armed=false;const x=btn("ړنګول",async()=>{if(!armed){armed=true;x.textContent="ډاډه یاست؟ بیا کېکاږئ";return}await run(()=>remove("drugs",r.id))});
+        row.append(btn("سمول",()=>{editing=r.id;F.forEach(k=>$(k).value=r[k]??"");$("ftitle").textContent="سمول";$("editor").open=true;$("editor").scrollIntoView()}),x);c.append(row)}
+      v.append(c)})});
+}
+function genericPage(v){
+  const info=data.generics.find(g=>norm(g.name)===page.key);
+  const brands=drugs().filter(d=>parts(d.formula).some(n=>norm(n)===page.key));
+  const name=info?.name||brands.flatMap(d=>parts(d.formula)).find(n=>norm(n)===page.key)||page.key;
+  sub=sub||"info";
+  v.append(el("h2","",name),seg([["info","معلومات"],["dose","مقدار"],["brands","برانډونه"]]));
+  if(sub==="brands"){v.append(...uniq(brands,bkey).map(brandItem));return}
+  if(sub==="dose"){v.append(el("div","pack text",info?.dosage||"معلومات لا نه دي زیات شوي."));return}
+  G.slice(1,7).forEach((k,i)=>{const d=el("details");d.open=open_.has(k);d.ontoggle=()=>d.open?open_.add(k):open_.delete(k);
+    d.append(el("summary","",GH[i+1]),el("div","text",info?.[k]||"معلومات لا نه دي زیات شوي."));v.append(d)});
+}
+function render(){
+  if(!ready)return;
+  $("demo").hidden=!!data.drugs.length;
+  $("home").hidden=!!page;$("view").hidden=!page;
+  if(!page)return renderHome();
+  const v=$("view");v.replaceChildren(btn("→ بېرته",back));
+  if(page.type==="brand")brandPage(v);else if(page.type==="generic")genericPage(v);
+  else{const a=drugs().filter(d=>norm(d.company)===page.key);v.append(el("h2","",a[0]?.company||""),...uniq(a,bkey).map(brandItem))}
+}
+async function run(f){try{await f();say("");return true}catch(e){say("ثبت ونه شو. انټرنیټ، ځای او د لیکلو اجازه وګورئ.");return false}}
+function keep(name,next){localStorage.setItem(name,JSON.stringify(next));data[name]=next;render()}
+async function save(name,d,id){
+  if(cols[name]){await(id?cols[name].doc(id):cols[name].doc()).set(d);return}
+  const nid=id||Date.now().toString(36)+Math.random().toString(36).slice(2);
+  keep(name,[...data[name].filter(i=>i.id!==nid),{...d,id:nid}])}
+async function remove(name,id){
+  if(cols[name])return cols[name].doc(id).delete();
+  keep(name,data[name].filter(i=>i.id!==id))}
+function reset(){editing=null;$("form").reset();$("ftitle").textContent="د برانډ معلومات زیات کړئ"}
+$("cancel").onclick=reset;
+$("form").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(F.map(k=>[k,$(k).value.trim()]));if(await run(()=>save("drugs",d,editing)))reset()};
+function parseCSV(t){const rows=[];let r=[],c="",q=false;t=t.replace(/^﻿/,"");
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch==='"')q=true;else if(ch===","||ch===";"){r.push(c);c=""}
+    else if(ch==="\n"){r.push(c);rows.push(r);r=[];c=""}else if(ch!=="\r")c+=ch}
+  if(c||r.length){r.push(c);rows.push(r)}return rows}
+function importer(input,name,keys,need,key){$(input).onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  const rows=parseCSV(await f.text()).slice(1).filter(r=>need.every(i=>r[i]?.trim()));
+  let n=0;
+  for(const r of rows){const d=obj(keys,r),same=data[name].find(i=>key(i)===key(d));
+    if(!await run(()=>save(name,d,same?.id)))break;say("راوړل کیږي: "+(++n)+" / "+rows.length)}
+  if(n===rows.length)say(n?n+" کرښې ثبت شوې.":"په فایل کې مناسبې کرښې ونه موندل شوې.");
+  e.target.value=""}}
+importer("file","drugs",F,[0,1,2],d=>norm([d.brand,d.company,d.kind,d.strength,d.packing].join("|")));
+importer("gfile","generics",G,[0],g=>norm(g.name));
+async function exportCSV(name,keys,head,filename){
+  if(!data[name].length){say("تر اوسه ثبت شوي معلومات نشته.");return}
+  const esc=v=>{let s=String(v??"");if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const text="﻿"+[head,...data[name].map(d=>keys.map(k=>d[k]))].map(r=>r.map(esc).join(",")).join("\n");
+  const dl=await window.claude?.use("downloads");
+  if(dl){try{await dl.save({filename,data:text})}catch(e){say("فایل خوندي نه شو.")}return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"}));a.download=filename;a.click()}
+$("export").onclick=()=>exportCSV("drugs",F,HEAD,"brands.csv");
+$("gexport").onclick=()=>exportCSV("generics",G,GH,"generics.csv");
+$("q").oninput=render;
+document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>{tab=b.dataset.m;render()});
+(async()=>{
+  const db=await window.claude?.use("db");
+  if(db){
+    const user=await window.claude.use("user");
+    canEdit=(await user?.canEdit())??false;$("editor").hidden=!canEdit;
+    for(const name of ["drugs","generics"]){
+      cols[name]=db.collection(name);
+      cols[name].onSnapshot(s=>{data[name]=s.docs.map(d=>({...d.data(),id:d.id}));say("");ready=true;render()},()=>say("معلومات رانه غلل. پاڼه بیا پرانیزئ."))}
+  }else{
+    for(const name of ["drugs","generics"])try{data[name]=JSON.parse(localStorage.getItem(name))||[]}catch(e){}
+    canEdit=true;$("editor").hidden=false;
+    mode="معلومات یوازې په همدې وسیله کې ساتل کیږي. وخت په وخت CSV خوندي کړئ.";
+    say("");ready=true;render();
+  }
+})();
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js")</script>
